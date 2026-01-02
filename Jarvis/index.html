@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. | MK-II Interface</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --primary-color: #00ffff;
+            --primary-glow: #00aaaa;
+            --listening-color: #ff3333;
+            --processing-color: #ffcc00;
+            --bg-color: #050505;
+            --scanline-color: rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            font-family: 'Share Tech Mono', monospace;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            text-transform: uppercase;
+
+            /* HEX GRID BACKGROUND */
+            background-image:
+                linear-gradient(30deg, #001111 12%, transparent 12.5%, transparent 87%, #001111 87.5%, #001111),
+                linear-gradient(150deg, #001111 12%, transparent 12.5%, transparent 87%, #001111 87.5%, #001111),
+                linear-gradient(30deg, #001111 12%, transparent 12.5%, transparent 87%, #001111 87.5%, #001111),
+                linear-gradient(150deg, #001111 12%, transparent 12.5%, transparent 87%, #001111 87.5%, #001111),
+                radial-gradient(#002222 20%, transparent 20%);
+            background-size: 30px 52px;
+            background-position: 0 0, 0 0, 15px 26px, 15px 26px, 0 0;
+        }
+
+        /* --- CRT SCANLINE & VIGNETTE OVERLAY --- */
+        body::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background:
+                linear-gradient(var(--scanline-color) 50%, rgba(0, 0, 0, 0) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            z-index: 999;
+            /* Always on top */
+            pointer-events: none;
+            box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.9);
+            /* Vignette */
+            animation: flicker 0.15s infinite;
+        }
+
+        @keyframes flicker {
+            0% {
+                opacity: 0.95;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        /* --- GLITCH EFFECT --- */
+        .glitch-text {
+            position: relative;
+        }
+
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-color);
+        }
+
+        .glitch-text::before {
+            left: 2px;
+            text-shadow: -1px 0 #ff00c1;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+
+        .glitch-text::after {
+            left: -2px;
+            text-shadow: -1px 0 #00fff9;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim2 5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% {
+                clip: rect(13px, 9999px, 88px, 0);
+            }
+
+            5% {
+                clip: rect(82px, 9999px, 86px, 0);
+            }
+
+            100% {
+                clip: rect(69px, 9999px, 12px, 0);
+            }
+        }
+
+        @keyframes glitch-anim2 {
+            0% {
+                clip: rect(65px, 9999px, 100px, 0);
+            }
+
+            100% {
+                clip: rect(3px, 9999px, 34px, 0);
+            }
+        }
+
+        /* --- HUD SQUARES (CORNERS) --- */
+        .hud-corner {
+            position: absolute;
+            width: 200px;
+            height: 150px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            z-index: 10;
+        }
+
+        .top-left {
+            top: 20px;
+            left: 20px;
+            border-right: none;
+            border-bottom: none;
+            border-top-left-radius: 20px;
+        }
+
+        .top-left::before {
+            content: "SYS.MONITOR";
+            position: absolute;
+            top: -10px;
+            left: 30px;
+            background: var(--bg-color);
+            padding: 0 10px;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+        }
+
+        .top-right {
+            top: 20px;
+            right: 20px;
+            border-left: none;
+            border-bottom: none;
+            border-top-right-radius: 20px;
+            text-align: right;
+        }
+
+        .top-right::before {
+            content: "CPU: ACTIVE";
+            position: absolute;
+            top: -10px;
+            right: 30px;
+            background: var(--bg-color);
+            padding: 0 10px;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+        }
+
+        .bottom-left {
+            bottom: 20px;
+            left: 20px;
+            border-right: none;
+            border-top: none;
+            border-bottom-left-radius: 20px;
+        }
+
+        .bottom-right {
+            bottom: 20px;
+            right: 20px;
+            border-left: none;
+            border-top: none;
+            border-bottom-right-radius: 20px;
+            text-align: right;
+        }
+
+        /* Decorative HUD Lines */
+        .hud-line {
+            position: absolute;
+            background: var(--primary-color);
+            opacity: 0.3;
+        }
+
+        .hl-1 {
+            top: 100px;
+            left: 20px;
+            width: 50px;
+            height: 1px;
+        }
+
+        .hl-2 {
+            bottom: 100px;
+            right: 20px;
+            width: 50px;
+            height: 1px;
+        }
+
+        /* --- ARC REACTOR CONTAINER --- */
+        .reactor-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 20;
+            transition: transform 0.3s ease;
+        }
+
+        .reactor-container:hover {
+            transform: scale(1.02);
+        }
+
+        /* --- CORE RINGS --- */
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid transparent;
+            box-shadow: 0 0 5px var(--primary-color), inset 0 0 5px var(--primary-color);
+            transition: all 0.5s ease;
+            filter: drop-shadow(0 0 5px var(--primary-glow));
+        }
+
+        /* Outer Detail Ring */
+        .ring-outer {
+            width: 100%;
+            height: 100%;
+            border: 1px dashed rgba(0, 255, 255, 0.3);
+            animation: spin 60s linear infinite;
+        }
+
+        /* Main Rotating Ring */
+        .ring-1 {
+            width: 90%;
+            height: 90%;
+            border-top: 6px solid var(--primary-color);
+            border-bottom: 6px solid var(--primary-color);
+            border-left: 1px solid transparent;
+            border-right: 1px solid transparent;
+            animation: spin 8s linear infinite;
+        }
+
+        /* Counter Rotating Ring */
+        .ring-2 {
+            width: 75%;
+            height: 75%;
+            border-left: 4px solid var(--primary-color);
+            border-right: 4px solid var(--primary-color);
+            border-top: 2px solid transparent;
+            border-bottom: 2px solid transparent;
+            animation: spin-reverse 5s linear infinite;
+            opacity: 0.8;
+        }
+
+        /* Inner Ring */
+        .ring-3 {
+            width: 60%;
+            height: 60%;
+            border: 1px solid var(--primary-color);
+            animation: pulse-ring 2s ease-in-out infinite;
+        }
+
+        /* --- CENTRAL CORE --- */
+        .core {
+            width: 35%;
+            height: 35%;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.6) 0%, rgba(0, 0, 0, 0.8) 80%);
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 0 40px var(--primary-color), inset 0 0 20px var(--primary-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px var(--primary-color);
+            animation: core-breathe 4s ease-in-out infinite;
+            z-index: 25;
+            backdrop-filter: blur(2px);
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes spin-reverse {
+            100% {
+                transform: rotate(-360deg);
+            }
+        }
+
+        @keyframes core-breathe {
+
+            0%,
+            100% {
+                box-shadow: 0 0 30px var(--primary-color), inset 0 0 10px var(--primary-color);
+            }
+
+            50% {
+                box-shadow: 0 0 60px var(--primary-color), inset 0 0 20px var(--primary-color);
+            }
+        }
+
+        @keyframes pulse-ring {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.5;
+            }
+
+            50% {
+                transform: scale(1.05);
+                opacity: 0.8;
+            }
+        }
+
+        /* States Animations */
+        @keyframes pulse-fast {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.1);
+                opacity: 0.9;
+            }
+        }
+
+        /* --- STATE OVERRIDES --- */
+        /* LISTENING (RED) */
+        .listening .ring {
+            box-shadow: 0 0 8px var(--listening-color), inset 0 0 8px var(--listening-color);
+            filter: drop-shadow(0 0 8px var(--listening-color));
+        }
+
+        .listening .ring-1 {
+            border-color: var(--listening-color) transparent var(--listening-color) transparent;
+        }
+
+        .listening .ring-2 {
+            border-color: transparent var(--listening-color) transparent var(--listening-color);
+        }
+
+        .listening .ring-3 {
+            border-color: var(--listening-color);
+        }
+
+        .listening .core {
+            background: radial-gradient(circle, rgba(255, 50, 50, 0.6) 0%, rgba(0, 0, 0, 0.8) 80%);
+            box-shadow: 0 0 50px var(--listening-color);
+            border-color: #ffcccc;
+            animation: pulse-fast 0.5s linear infinite;
+            color: #fff;
+        }
+
+        /* PROCESSING (GOLD) */
+        .processing .ring {
+            box-shadow: 0 0 8px var(--processing-color), inset 0 0 8px var(--processing-color);
+            filter: drop-shadow(0 0 8px var(--processing-color));
+        }
+
+        .processing .ring-1 {
+            border-color: var(--processing-color) transparent var(--processing-color) transparent;
+            animation: spin 1s linear infinite;
+        }
+
+        .processing .ring-2 {
+            border-color: transparent var(--processing-color) transparent var(--processing-color);
+            animation: spin-reverse 0.5s linear infinite;
+        }
+
+        .processing .core {
+            background: radial-gradient(circle, rgba(255, 200, 0, 0.6) 0%, rgba(0, 0, 0, 0.8) 80%);
+            box-shadow: 0 0 50px var(--processing-color);
+            border-color: #ffffcc;
+            color: #fff;
+        }
+
+        /* --- UI LOGS & STATUS --- */
+        #status-bar {
+            position: absolute;
+            top: 20%;
+            letter-spacing: 5px;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+            width: 300px;
+            text-align: center;
+        }
+
+        #ui-layer {
+            position: absolute;
+            bottom: 80px;
+            width: 60%;
+            text-align: center;
+            font-family: 'Share Tech Mono', monospace;
+            z-index: 30;
+        }
+
+        .log-entry {
+            margin: 8px 0;
+            opacity: 0;
+            animation: slide-up 0.4s forwards;
+            font-size: 1.1rem;
+            text-shadow: 0 0 2px black;
+            background: rgba(0, 20, 20, 0.7);
+            padding: 5px 10px;
+            border-left: 3px solid var(--primary-color);
+            display: inline-block;
+            width: 100%;
+        }
+
+        .log-user {
+            border-color: #fff;
+            color: #eee;
+            text-align: left;
+        }
+
+        .log-system {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            text-align: right;
+        }
+
+        .log-error {
+            border-color: var(--listening-color);
+            color: var(--listening-color);
+        }
+
+        @keyframes slide-up {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- PARTICLES (DECORATION) --- */
+        .particle {
+            position: absolute;
+            background: var(--primary-color);
+            border-radius: 50%;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        /* --- MOBILE RESPONSIVE --- */
+        @media (max-width: 768px) {
+            .reactor-container {
+                width: 70vw;
+                height: 70vw;
+                max-width: 300px;
+                max-height: 300px;
+            }
+
+            .hud-corner {
+                width: 100px;
+                height: 80px;
+            }
+
+            .hud-corner::before,
+            .hud-corner div {
+                font-size: 0.5rem !important;
+                letter-spacing: 1px !important;
+            }
+
+            .top-left::before {
+                left: 10px;
+            }
+
+            .top-right::before {
+                right: 10px;
+            }
+
+            .hl-1,
+            .hl-2 {
+                width: 20px;
+            }
+
+            #status-bar {
+                width: 80%;
+                font-size: 1.2rem;
+                top: 15%;
+            }
+
+            #ui-layer {
+                width: 90%;
+                bottom: 40px;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* --- MATRIX RAIN CANVAS --- */
+        #matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            /* Behind HUD (10) but above bg */
+            opacity: 0.15;
+            /* Sutil */
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="matrix-canvas"></canvas>
+
+    <video id="cam" autoplay playsinline
+        style="position:fixed; right:20px; bottom:20px; width:220px; border:1px solid #00ffff33; border-radius:12px; display:none; z-index:50;"></video>
+    <canvas id="snap" width="640" height="480" style="display:none;"></canvas>
+
+    <!-- HUD BACKGROUND ELEMENTS -->
+    <div class="hud-corner top-left">
+        <div class="hud-line hl-1"></div>
+        <div style="position: absolute; bottom: 10px; left: 10px; font-size: 0.6rem; opacity: 0.7;">
+            LAT: 34.55<br>LON: -118.2
+        </div>
+    </div>
+    <div class="hud-corner top-right">
+        <div style="position: absolute; bottom: 10px; right: 10px; font-size: 0.6rem; opacity: 0.7;">
+            MEM: 64TB<br>NET: SECURE
+        </div>
+    </div>
+    <div class="hud-corner bottom-left">
+        <!-- New Camera Toggle Button -->
+        <div id="cam-toggle"
+            style="position: absolute; bottom: 10px; left: 10px; font-size: 0.7rem; cursor: pointer; border: 1px solid var(--primary-color); padding: 5px 10px; background: rgba(0,255,255,0.1); transition: all 0.3s;">
+            CAM.SYS [OFF]
+        </div>
+    </div>
+    <div class="hud-corner bottom-right">
+        <div class="hud-line hl-2"></div>
+        <div style="position: absolute; top: 10px; right: 10px; font-size: 0.6rem; opacity: 0.7;">
+            J.A.R.V.I.S.<br>SYS.VER.4.2
+        </div>
+    </div>
+
+    <!-- MAIN STATUS -->
+    <div id="status-bar" class="glitch-text" data-text="ONLINE">ONLINE</div>
+
+    <!-- REACTOR -->
+    <div class="reactor-container" id="reactor">
+        <div class="ring ring-outer"></div>
+        <div class="ring ring-1"></div>
+        <div class="ring ring-2"></div>
+        <div class="ring ring-3"></div>
+        <div class="core">
+            <span id="core-text" class="glitch-text" data-text="ENGAGE">ENGAGE</span>
+        </div>
+    </div>
+
+    <!-- LOGS LAYER -->
+    <div id="ui-layer"></div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const WEBHOOK_URL = "https://n8n.srv1164349.hstgr.cloud/webhook/Jarvis";
+
+        // --- DOM ELEMENTS ---
+        const reactor = document.getElementById('reactor');
+        const coreText = document.getElementById('core-text');
+        const statusBar = document.getElementById('status-bar');
+        const uiLayer = document.getElementById('ui-layer');
+
+        const camVideo = document.getElementById('cam');
+        const snapCanvas = document.getElementById('snap');
+        const snapCtx = snapCanvas.getContext('2d');
+        let camStream = null;
+
+        const camToggleBtn = document.getElementById('cam-toggle');
+
+        async function startCamera() {
+            if (camStream) return;
+            try {
+                camStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "environment" }, audio: false
+                });
+                camVideo.srcObject = camStream;
+                // UI update logic moved to updateCameraUI called by the button listener
+            } catch (err) {
+                console.error("Error accessing camera:", err);
+            }
+        }
+
+        function stopCameraStream() {
+            if (!camStream) return;
+            camStream.getTracks().forEach(t => t.stop());
+            camStream = null;
+        }
+
+        function stopCamera() {
+            // Wrapper for backward compatibility or simplistic calls?
+            // We'll use stopCameraStream internally.
+            stopCameraStream();
+        }
+
+        // --- CAM TOGGLE CLICK ---
+        // State: 0 = OFF, 1 = PREVIEW, 2 = CAPTURED
+        let camState = 0;
+
+        function updateCameraUI() {
+            if (camState === 0) { // OFF
+                camVideo.style.display = 'none';
+                snapCanvas.style.display = 'none';
+
+                camToggleBtn.innerHTML = "CAM.SYS [OFF]";
+                camToggleBtn.style.background = "rgba(0,255,255,0.1)";
+                camToggleBtn.style.boxShadow = "none";
+                camToggleBtn.style.color = "var(--primary-color)";
+            }
+            else if (camState === 1) { // PREVIEW
+                camVideo.style.display = 'block';
+                snapCanvas.style.display = 'none';
+
+                camToggleBtn.innerHTML = "SNAP [CAPTURE]";
+                camToggleBtn.style.background = "rgba(0,255,255,0.3)";
+                camToggleBtn.style.boxShadow = "0 0 10px var(--primary-color)";
+                camToggleBtn.style.color = "#fff";
+            }
+            else if (camState === 2) { // CAPTURED
+                camVideo.style.display = 'none';
+                snapCanvas.style.display = 'block'; // Show the frozen image
+
+                camToggleBtn.innerHTML = "CAM.RESET [CLR]";
+                camToggleBtn.style.background = "rgba(255,50,50,0.3)";
+                camToggleBtn.style.boxShadow = "0 0 10px var(--listening-color)";
+                camToggleBtn.style.color = "#fff";
+            }
+        }
+
+        camToggleBtn.addEventListener('click', async () => {
+            if (camState === 0) {
+                // Turn ON
+                await startCamera();
+                if (camStream) {
+                    camState = 1;
+                    updateCameraUI();
+                }
+            } else if (camState === 1) {
+                // Snap Photo
+                captureBase64Jpg(); // Draws to canvas
+                // We do NOT call stopCamera() here because we want to keep the stream ready? 
+                // Actually, to save battery/resources and be "true" to "captured", we might pause.
+                // But for now, let's stop it properly to "freeze" perfectly.
+                // Actually, if we use canvas we don't need the stream anymore.
+                stopCameraStream();
+                camState = 2;
+                updateCameraUI();
+            } else if (camState === 2) {
+                // Reset to OFF
+                camState = 0;
+                updateCameraUI();
+            }
+        });
+
+        function captureBase64Jpg(quality = 0.75) {
+            // Modify to check camStream or readyState only if we are taking a fresh snap.
+            // But if we are in state 2, the canvas is already populated.
+            // This helper function mainly just draws if video is available, then returns data.
+
+            if (camState === 1 && camVideo.srcObject && camVideo.readyState >= 2) {
+                snapCanvas.width = camVideo.videoWidth || 640;
+                snapCanvas.height = camVideo.videoHeight || 480;
+                snapCtx.drawImage(camVideo, 0, 0, snapCanvas.width, snapCanvas.height);
+            }
+
+            const dataUrl = snapCanvas.toDataURL("image/jpeg", quality);
+            return dataUrl.split(",")[1]; // <-- SOLO base64
+        }
+
+        // --- SPEECH API SETUP ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'es-ES';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+        } else {
+            addLog("Speech API no soportada en este navegador.", 'error');
+        }
+
+        // --- STATE MANAGEMENT ---
+        function setState(state) {
+            // Reset classes
+            reactor.classList.remove('listening', 'processing');
+            document.documentElement.style.setProperty('--primary-color', '#00ffff'); // Default
+
+            if (state === 'IDLE') {
+                coreText.innerText = "ENGAGE";
+                coreText.setAttribute('data-text', "ENGAGE");
+
+                statusBar.innerText = "SYSTEM ONLINE";
+                statusBar.setAttribute('data-text', "SYSTEM ONLINE");
+
+                statusBar.style.color = "var(--primary-color)";
+                statusBar.style.borderColor = "var(--primary-color)";
+            }
+            else if (state === 'LISTENING') {
+                reactor.classList.add('listening');
+                coreText.innerText = "VOICE";
+                coreText.setAttribute('data-text', "VOICE");
+
+                statusBar.innerText = "LISTENING...";
+                statusBar.setAttribute('data-text', "LISTENING...");
+
+                statusBar.style.color = "var(--listening-color)";
+                statusBar.style.borderColor = "var(--listening-color)";
+            }
+            else if (state === 'PROCESSING') {
+                reactor.classList.add('processing');
+                coreText.innerText = "F.R.I.D.A.Y";
+                coreText.setAttribute('data-text', "F.R.I.D.A.Y");
+
+                statusBar.innerText = "PROCESSING DATA";
+                statusBar.setAttribute('data-text', "PROCESSING DATA");
+
+                statusBar.style.color = "var(--processing-color)";
+                statusBar.style.borderColor = "var(--processing-color)";
+            }
+        }
+
+        function addLog(text, type) {
+            // Log to console only, keep UI clean as per user request
+            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            console.log(`[${timestamp}] [${type.toUpperCase()}] ${text}`);
+
+            // Optional: Only show ERRORS on screen if critical? 
+            // For now, removing ALL chat text to satisfy "no texto" request.
+            if (type === 'error') {
+                const div = document.createElement('div');
+                div.classList.add('log-entry', 'log-error');
+                div.innerText = `>> ERROR: ${text}`;
+                uiLayer.appendChild(div);
+                setTimeout(() => div.remove(), 5000); // Remove error after 5s
+            }
+        }
+
+        // --- PRELOAD AUDIO CONTEXT (Optional fix for mobile autoplay policies) ---
+        // Some browsers require user interaction to play audio. 
+        // We are triggering play() inside an async chain started by a click, so usually it works.
+
+        // --- EVENTS ---
+
+        reactor.addEventListener('click', async () => {
+            // await startCamera(); // REMOVED: Managed separately via buttons
+            if (reactor.classList.contains('listening') || reactor.classList.contains('processing')) return;
+
+            if (recognition) {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error("Recognition error", e);
+                }
+            } else {
+                alert("Tu navegador no soporta reconocimiento de voz.");
+            }
+        });
+
+        if (recognition) {
+            recognition.onstart = () => {
+                setState('LISTENING');
+                playSound('activate'); // Optional placeholder
+            };
+
+            recognition.onend = () => {
+                // If no result was processed (silence), go back to idle after short delay
+                setTimeout(() => {
+                    if (!reactor.classList.contains('processing')) {
+                        setState('IDLE');
+                    }
+                }, 500);
+            };
+
+            recognition.onresult = async (event) => {
+                const transcript = event.results[0][0].transcript;
+                // addLog(transcript, 'user'); // User requested NO text logs
+                console.log("CMD >> " + transcript);
+
+                setState('PROCESSING');
+
+                // --- FETCH ---
+                // --- STABLE USER ID ---
+                const USER_ID_KEY = "jarvis_user_id";
+                let userId = localStorage.getItem(USER_ID_KEY);
+                if (!userId) {
+                    userId = crypto.randomUUID();
+                    localStorage.setItem(USER_ID_KEY, userId);
+                }
+
+                // Only send image if in CAPTURED state (2) or PREVIEW state (1)
+                // If 0, send null
+                let img64 = null;
+                if (camState === 2) {
+                    // Already captured, use canvas
+                    img64 = captureBase64Jpg(0.7);
+                } else if (camState === 1) {
+                    // Live preview, auto-snap
+                    img64 = captureBase64Jpg(0.7);
+                    // Optional: Transitions to state 2? Or keeps streaming?
+                    // Let's keep streaming for smooth experience unless user explicitly snapped?
+                    // User request: "quiero que tome la foto", implies explicit snap.
+                    // But if they just forgot to snap, we should send what we see.
+                }
+
+                const payload = {
+                    mensaje: transcript,
+                    user_id: userId,
+                    image_base64: img64,
+                };
+
+                try {
+                    const response = await fetch(WEBHOOK_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error("Network error");
+
+                    const data = await response.json();
+
+                    // console.log("J.A.R.V.I.S. >> " + (data.respuesta || "Sin respuesta texto"));
+
+                    // --- AUDIO PLAYBACK (HD) ---
+                    if (data.audio) {
+                        console.log("Reproduciendo Audio HD...");
+                        const audio = new Audio("data:audio/mp3;base64," + data.audio);
+
+                        // --- PERSONA MODE HANDLING ---
+                        // Update color based on mode/sentiment
+                        let modeColor = '#00ffff'; // Default Cyan
+                        const mode = (data.persona_mode || '').toLowerCase();
+
+                        if (mode.includes('danger') || mode.includes('hostile') || mode.includes('red') || mode.includes('angry')) {
+                            modeColor = '#ff3333'; // Red
+                        } else if (mode.includes('warning') || mode.includes('caution') || mode.includes('yellow') || mode.includes('curious')) {
+                            modeColor = '#ffcc00'; // Yellow/Gold
+                        } else if (mode.includes('system') || mode.includes('blue')) {
+                            modeColor = '#0088ff'; // Deep Blue
+                        } else if (mode.includes('purple') || mode.includes('mysterious')) {
+                            modeColor = '#aa00ff'; // Purple
+                        }
+
+                        // Apply color to the entire theme temporarily
+                        document.documentElement.style.setProperty('--primary-color', modeColor);
+
+                        // Visual effects ON
+                        reactor.classList.remove('processing');
+                        const coreElement = reactor.querySelector('.core');
+                        if (coreElement) {
+                            // Use the dynamic modeColor for the glow effects
+                            coreElement.style.boxShadow = `0 0 100px ${modeColor}, inset 0 0 50px #fff`;
+                            coreElement.style.borderColor = "#fff";
+                        }
+                        const anillos = document.querySelectorAll('.ring');
+                        anillos.forEach(ring => ring.style.animationDuration = "0.2s");
+
+                        audio.onended = () => {
+                            // Visual effects OFF
+                            if (coreElement) {
+                                coreElement.style.boxShadow = "";
+                                coreElement.style.borderColor = "";
+                            }
+                            anillos.forEach(ring => ring.style.animationDuration = "");
+
+                            // Reset state (which also resets color to default)
+                            setState('IDLE');
+                        };
+
+                        audio.play();
+                    } else {
+                        console.warn("No audio received in response");
+                        // Fallback logic or just reset if no audio
+                        setState('IDLE');
+                    }
+
+                } catch (error) {
+                    console.error('Fetch Error:', error);
+                    // Error visual feedback?
+                    setState('IDLE');
+                }
+            };
+
+            // Removed old 'speak' function and 'speechSynthesis' logic as it is replaced by server-side audio.
+
+            recognition.onerror = (event) => {
+                console.error('Speech error', event.error);
+                if (event.error !== 'no-speech') {
+                    addLog(`Error: ${event.error}`, 'error');
+                }
+                setState('IDLE');
+            };
+        }
+
+        // --- SFX SYSTEM ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'activate') {
+                // Rising tone (Power up)
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.exponentialRampToValueAtTime(600, now + 0.3);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            }
+            else if (type === 'click') {
+                // Short high blip
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(1000, now);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+            else if (type === 'process') {
+                // Random data chirps
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.linearRampToValueAtTime(1200, now + 0.1);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+        }
+
+        // --- INIT ---
+        setState('IDLE');
+        console.log("J.A.R.V.I.S. SYSTEM INITIALIZED");
+
+        // --- MATRIX RAIN EFFECT ---
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const katakana = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン';
+        const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const nums = '0123456789';
+        const alphabet = katakana + latin + nums;
+
+        const fontSize = 16;
+        const columns = canvas.width / fontSize;
+
+        const rainDrops = [];
+        for (let x = 0; x < columns; x++) {
+            rainDrops[x] = 1;
+        }
+
+        const drawMatrix = () => {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#0F0'; // Green text
+            ctx.fillStyle = '#00ffff'; // Cyan text to match Jarvis
+
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < rainDrops.length; i++) {
+                const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                ctx.fillText(text, i * fontSize, rainDrops[i] * fontSize);
+
+                if (rainDrops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    rainDrops[i] = 0;
+                }
+                rainDrops[i]++;
+            }
+        };
+
+        setInterval(drawMatrix, 30);
+
+        // --- WIDGETS: CLOCK & BATTERY ---
+        const clockEl = document.querySelector('.bottom-right div'); // Target existing div
+        const batteryEl = document.querySelector('.top-right div');  // Target existing div
+
+        function updateClock() {
+            const now = new Date();
+            const time = now.toLocaleTimeString('en-US', { hour12: false });
+            clockEl.innerHTML = `J.A.R.V.I.S.<br>T: ${time}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function updateBattery() {
+            if ('getBattery' in navigator) {
+                navigator.getBattery().then(battery => {
+                    const level = Math.round(battery.level * 100);
+                    const charging = battery.charging ? "CHG" : "BAT";
+                    batteryEl.innerHTML = `PWR: ${level}%<br>STS: ${charging}`;
+
+                    // Listen for changes
+                    battery.addEventListener('levelchange', updateBattery);
+                    battery.addEventListener('chargingchange', updateBattery);
+                });
+            } else {
+                batteryEl.innerHTML = `PWR: 100%<br>SRC: EXT`;
+            }
+        }
+        updateBattery();
+
+        // --- FULLSCREEN ---
+        statusBar.style.cursor = "pointer";
+        statusBar.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(e => console.log(e));
+                playSound('click');
+            } else {
+                document.exitFullscreen();
+                playSound('click');
+            }
+        });
+
+        // --- RESIZE HANDLER ---
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+    </script>
+</body>
+
+</html>
