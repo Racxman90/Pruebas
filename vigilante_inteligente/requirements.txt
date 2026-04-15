@@ -1,0 +1,31 @@
+# ─── Vigilante Inteligente — Dependencias ────────────────────────────────────
+# Instalar con:  pip install -r requirements.txt
+
+# ── Monitoreo de portapapeles ────────────────────────────────────────────────
+pyperclip==1.8.2
+
+# ── Captura global de teclado ────────────────────────────────────────────────
+pynput==1.7.6
+
+# ── Monitoreo de sistema de archivos ─────────────────────────────────────────
+watchdog==4.0.0
+
+# ── Notificaciones de escritorio ─────────────────────────────────────────────
+plyer==2.1.0
+
+# ── Lectura de Excel ─────────────────────────────────────────────────────────
+openpyxl==3.1.2
+
+# ── Peticiones HTTP (Ollama API) ─────────────────────────────────────────────
+requests==2.31.0
+
+# ── Windows API (procesos, ventanas activas) ─────────────────────────────────
+# Solo instalar en Windows:
+pywin32==306 ; sys_platform == "win32"
+psutil==5.9.8
+
+# ── Notificaciones nativas Windows (opcional, complementa plyer) ─────────────
+# win10toast==0.9 ; sys_platform == "win32"
+
+# ── Formato de fechas ─────────────────────────────────────────────────────────
+python-dateutil==2.9.0
